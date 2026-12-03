@@ -64,7 +64,8 @@ def make_new_examples(detections_file_path, examples_file_path="new_examples.txt
                 return deployment
 
         return None
-    df["deployment_id"] = df["source_txt_file"].apply(get_deployment_id) # create a column for deployment ID in each .txt file
+    #df["deployment_id"] = df["source_txt_file"].apply(get_deployment_id) # create a column for deployment ID in each .txt file
+    df["deployment_id"] = df["wav_file_path"].apply(get_deployment_id) # create a column for deployment ID in each .txt file
     det_deployments = np.array(df["deployment_id"]) 
 
     

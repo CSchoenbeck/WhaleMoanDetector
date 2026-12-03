@@ -12,7 +12,8 @@ import re
 from tqdm import tqdm
 
 
-txt_file_path = r"F:\Model_2\detections\raw_detections_yolo.txt"
+# txt_file_path = r"F:\Model_2\detections\raw_detections_yolo.txt" # model is now read in in config file, this is from a previous
+# iteration where users had to input at each step.
 
 def call_context_filter(txt_file_path):
     """

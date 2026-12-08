@@ -52,11 +52,11 @@ if sorted(categories.values()) != list(range(1, len(categories) + 1)):
 
 
 lr = config['train'].get('learning_rate', 0.001)  # consider a lower value (e.g. 0.0005) when starting from init_model
-momentum = 0.9
-weight_decay = 0.0005
-num_epochs = 30
-train_batch_size = 4
-val_batch_size = 1
+momentum = config['train'].get('momentum', 0.9)
+weight_decay = config['train'].get('weight_decay', 0.0005)
+num_epochs = config['train'].get('num_epochs', 30)
+train_batch_size = config['train'].get('train_batch_size', 4)
+val_batch_size = config['train'].get('val_batch_size', 1)
 
 model_log = {
     "model_name": model_name,

@@ -309,6 +309,8 @@ new_examples:
   wav_folder: 'C:/path/to/audio'
   spectrogram_folder: 'C:/path/to/spectrograms'
   deployments: ['HAT02A']
+  detections_file: 'C:/path/to/review/HAT02A_review_verified.txt'   # the verified review file from Step 2
+  examples_file: 'new_examples.txt'          # saved in train: labeled_data_folder
   annotated_only: True
   target_labels: ['Eg_M3']                  # the new call type(s), exactly as in the label column
   context_in_detections_file: True          # the verified review file already holds the original calls
@@ -321,7 +323,11 @@ new_examples:
   max_blanks: 'auto'
 ```
 
-Then run `make_new_examples.py` on the verified review file, as before.
+Then run:
+
+```bash
+python make_new_examples.py
+```
 
 **Where blank examples come from on the partial route:**
 - **Manual logs (`blank_logs`):** a log is only used if every call type in `categories` is on effort in its Effort sheet. Otherwise no blanks come from it, and a message names the missing call type. An hour bin is certified empty when none of the model's species are logged in it, there is no ad hoc entry, and it is not next to a bin with calls (`blank_buffer_bins`). Effort is every recorded hour of the deployment; add `effort_start` / `effort_end` to a log entry to use only part of it. Long stretches without calls are fine (seasonal calls). To check a log on its own, run `python manual_log_functions.py`.
@@ -336,7 +342,7 @@ Fill in the `merge_new_examples:` section of `config.yaml`:
 
 ```yaml
 merge_new_examples:
-  new_examples: ['new_examples.txt']
+  new_examples: []                              # empty = new_examples: examples_file
   original_train: 'train_filtered.txt'          # in train: labeled_data_folder
   original_val: 'validation_filtered.txt'
   original_test: 'test_set.txt'                 # or '' if there is none
@@ -377,6 +383,9 @@ Include the original training data in the merged set even when starting from `in
 
 
 ## Troubleshooting
+
+0. **Where do I set inputs?**
+   - Every script reads its inputs from `code/config.yaml`; no script needs editing. Run each one from the `code` folder with `python <script>.py`.
 
 1. **"Module not found" errors**
    - Make sure you are running code from inside `WhaleMoanDetector/code`

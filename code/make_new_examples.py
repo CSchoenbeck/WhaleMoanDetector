@@ -30,7 +30,7 @@ from spectrogram_functions import *
 from manual_log_functions import log_blank_rules, floor_bin, parse_detection_times, to_datetime
 
 
-def make_new_examples(detections_file_path, examples_file_path="new_examples.txt"):
+def make_new_examples(detections_file_path=None, examples_file_path=None):
     '''
     For a given set of audio files and a file containing detections,
     1. Divides each audio file up into chunks of length window_size
@@ -39,9 +39,12 @@ def make_new_examples(detections_file_path, examples_file_path="new_examples.txt
     4. Creates new examples (in the model input format) containing a row for each detection and its corresponding spectrogram
        as well as rows for each negative example
 
-    Inputs:
+    Inputs (both normally come from config.yaml, new_examples: detections_file / examples_file):
     - detections_file_path: the file in the model output format containing detections
-    - examples_file_path: the file where new examples are saved to (in the model input format)
+    - examples_file_path: the file where new examples are saved to (in the model input format).
+      A plain file name is saved in train: labeled_data_folder, where merge_new_examples.py looks for it.
+
+    Run from the code folder:  python make_new_examples.py
 
     Config options (under new_examples:)
     - hardNeg: True/False. FULL route only: save windows with no detections as blank examples.
@@ -77,6 +80,16 @@ def make_new_examples(detections_file_path, examples_file_path="new_examples.txt
         config = yaml.safe_load(file)
     cfg = config['new_examples']
     categories = config['categories']
+    if detections_file_path is None:
+        detections_file_path = cfg.get('detections_file')
+        if not detections_file_path:
+            raise ValueError("Set new_examples: detections_file in config.yaml (the verified detections .txt).")
+    if examples_file_path is None:
+        examples_file_path = cfg.get('examples_file') or 'new_examples.txt'
+    if not os.path.isabs(examples_file_path) and os.path.dirname(examples_file_path) == '':
+        examples_file_path = os.path.join(config['train']['labeled_data_folder'], examples_file_path)
+    print(f"Detections file: {detections_file_path}")
+    print(f"Examples will be saved to: {examples_file_path}\n")
     wav_folder = cfg['wav_folder']
     spectrogram_folder = cfg['spectrogram_folder']
     deployment_list = cfg["deployments"]
@@ -386,3 +399,7 @@ def make_new_examples(detections_file_path, examples_file_path="new_examples.txt
     print("Boxes per label:")
     print(new_df['label'].value_counts().to_string() if new_df['label'].notna().any() else "  none")
     print(f"Saved to {examples_file_path}")
+
+
+if __name__ == '__main__':
+    make_new_examples()

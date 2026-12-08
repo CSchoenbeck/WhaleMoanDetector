@@ -83,7 +83,9 @@ def merge_new_examples(config_path='config.yaml'):
         raise ValueError(f"target_labels {not_in_categories} are not in categories. Add them (at the end) first.")
     new_files = m.get('new_examples') or []
     if not new_files:
-        raise ValueError("Set merge_new_examples: new_examples to the new example .txt file(s).")
+        # default: the file make_new_examples.py just wrote
+        new_files = [config['new_examples'].get('examples_file') or 'new_examples.txt']
+        print(f"merge_new_examples: new_examples is empty; using new_examples: examples_file ({new_files[0]})\n")
     reviewed = set(m.get('reviewed_deployments') or [])
     unknown_reviewed = [d for d in reviewed if d not in deployment_list]
     if unknown_reviewed:

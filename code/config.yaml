@@ -21,6 +21,8 @@ new_examples:
   # controlling the presence of hardnegatives can significantly decrease training time
   wav_folder: 'F:/Model_3/Test/Xwavs' # same xwavs for model 3 because all we did was cut Hat02 and change NFC02
   spectrogram_folder: 'F:/Model_3/Test/spectrograms' # same spectrograms
+  detections_file: '' # detections .txt to make examples from (e.g. the verified review file from WMV)
+  examples_file: 'new_examples.txt' # output; a plain file name is saved in train: labeled_data_folder
   # --- adding a new call type to an established model ---
   annotated_only: False # True = only make examples from chunks containing target annotations (hard negatives turned off)
   target_labels: [] # labels that count as the new call type(s); empty = all labels in the detections file
@@ -45,7 +47,7 @@ review_windows:
 
 #configuration for merge_new_examples (adds new examples to the existing train / validation / test sets)
 merge_new_examples:
-  new_examples: [] # new example .txt file(s) made with annotated_only: True
+  new_examples: [] # new example .txt file(s) made with annotated_only: True; empty = new_examples: examples_file
   original_train: 'train_filtered.txt' # existing sets; file names are looked for in train: labeled_data_folder
   original_val: 'validation_filtered.txt'
   original_test: '' # existing test set, or '' if there is none
@@ -71,6 +73,11 @@ train:
   val_set_file: 'validation_filtered.txt'
   init_model: '' # optional .pth to start from (e.g. the established model when adding a call type); '' = train from scratch
   learning_rate: 0.001
+  momentum: 0.9
+  weight_decay: 0.0005
+  num_epochs: 30
+  train_batch_size: 4
+  val_batch_size: 1
   class_weights: {'Bm_A_North_Atlantic': 0.6371, 'Ba_pulse-call': 0.7439, 'Bp_20Hz': 0.6407, 'Bp_40Hz': 2.1823, 'Bb_down-sweep': 0.7961} # from effectiveClassWeights.py; missing labels = 1.0
 
 #configuration for inference

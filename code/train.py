@@ -42,10 +42,16 @@ model_constructor = config['train']['model_constructor']
 model_name = config['train']['model_name']
 train_set_file = config['train']['train_set_file']
 val_set_file = config['train']['val_set_file']
+init_model = config['train'].get('init_model') or None   # optional: start from an existing model's weights
+class_weight_cfg = config['train'].get('class_weights') or {}
+
+# category ids must be 1..N so the class weights and model outputs line up
+if sorted(categories.values()) != list(range(1, len(categories) + 1)):
+    raise ValueError(f"categories ids in config.yaml must be 1..{len(categories)} with no gaps: {categories}")
 
 
 
-lr = 0.001
+lr = config['train'].get('learning_rate', 0.001)  # consider a lower value (e.g. 0.0005) when starting from init_model
 momentum = 0.9
 weight_decay = 0.0005
 num_epochs = 30
@@ -58,6 +64,8 @@ model_log = {
     "dataset": "train_annotations",
     "train_file": train_set_file,
     "val_file": val_set_file,
+    "init_model": init_model,
+    "categories": categories,
     "training_date": datetime.today().strftime("%Y-%m-%d"),
     "hyperparams": {
         "model": "Faster RCNN",
@@ -129,15 +137,19 @@ device = torch.device('cuda') if torch.cuda.is_available() else torch.device('cp
 if str(device) != "cuda":
     print("Using " + str(device))
 
-# calculated from effective Class weights
-class_weights = torch.tensor([
-    1.0,   # background
-    0.6371,   # Bm_A_North_Atlantic
-    0.7439,   # Ba_pulse-call
-    0.6407,   # Bp_20Hz
-    2.1823,   # Bp_40Hz
-    0.7961    # Bb_down-sweep
-], device=device)
+# class weights for the classification loss: background first, then each category in id order.
+# Set them under train: class_weights in config.yaml (effectiveClassWeights.py calculates them).
+# A category with no weight set gets 1.0.
+unknown_weights = [k for k in class_weight_cfg if k not in categories]
+if unknown_weights:
+    raise ValueError(f"train: class_weights has labels that are not in categories: {unknown_weights}")
+weight_list = [1.0]  # background
+for label, _ in sorted(categories.items(), key=lambda kv: kv[1]):
+    if label not in class_weight_cfg:
+        print(f"No class weight set for {label}; using 1.0")
+    weight_list.append(float(class_weight_cfg.get(label, 1.0)))
+class_weights = torch.tensor(weight_list, device=device)
+print("Class weights (background first):", [round(w, 4) for w in weight_list])
 
 def custom_fastrcnn_loss(
     class_logits,
@@ -179,6 +191,8 @@ def custom_fastrcnn_loss(
 roi_heads.fastrcnn_loss = custom_fastrcnn_loss
 # training loop
 model = model_constructor(num_classes)
+if init_model:
+    load_initial_weights(model, init_model)
 optimizer = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum, weight_decay=weight_decay)
 
 model_printout = "=============== TRAINING " + model_name + " ==============="

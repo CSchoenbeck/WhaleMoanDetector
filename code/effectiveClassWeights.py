@@ -52,3 +52,8 @@ class_weights = torch.cat([
 
 print("\nClass weights:")
 print(class_weights)
+
+# Line to paste under train: in config.yaml
+weight_dict = {name: round(float(w), 4) for name, w in zip(categories.keys(), weights)}
+print("\nPaste under train: in config.yaml")
+print("  class_weights: " + str(weight_dict))

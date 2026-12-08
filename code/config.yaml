@@ -21,6 +21,44 @@ new_examples:
   # controlling the presence of hardnegatives can significantly decrease training time
   wav_folder: 'F:/Model_3/Test/Xwavs' # same xwavs for model 3 because all we did was cut Hat02 and change NFC02
   spectrogram_folder: 'F:/Model_3/Test/spectrograms' # same spectrograms
+  # --- adding a new call type to an established model ---
+  annotated_only: False # True = only make examples from chunks containing target annotations (hard negatives turned off)
+  target_labels: [] # labels that count as the new call type(s); empty = all labels in the detections file
+  context_detections: [] # REQUIRED when annotated_only is True: detection .txt files for the original call types (e.g. original model output)
+  context_pr: [1, 3] # pr values kept from context files; null = keep all (unverified pseudo-labels)
+  context_in_detections_file: False # True when the detections file already holds the verified other calls (verified review file)
+  # --- PARTIAL route: where blank (hard negative) examples may come from ---
+  annotated_periods: [] # stretches where ALL call types were annotated, e.g. [{deployment: 'HAT02A', start: '2012-10-10 00:00:00', end: '2012-11-01 00:00:00'}]
+  blank_logs: [] # manual logs that certify empty hours, e.g. [{log: 'F:/logs/HAT02A_allLF.xls', deployment: 'HAT02A'}]
+  # effort = every recorded hour of the deployment; optional per log: effort_start / effort_end to use only part of it
+  # a log is only used if every model call type (categories) is on effort in its Effort sheet; ad hoc entries block their hours
+  log_call_map: {'Bm A N Atlantic': 'Bm_A_North_Atlantic', 'Ba Pulse_train': 'Ba_pulse-call', 'Bp 20Hz': 'Bp_20Hz', 'Bp 40Hz': 'Bp_40Hz', 'Bb Downsweep': 'Bb_down-sweep'} # log "Species Call" -> model label
+  blank_buffer_bins: 1 # also skip the hour(s) next to an hour with calls
+  max_blanks: 'auto' # 'auto' = merge_new_examples: blank_ratio x the box count of the most common call type; or a number
+  seed: 0
+
+#configuration for prepare_review_windows (PARTIAL route, step 1: windows to verify around blind boxes)
+review_windows:
+  blind_box_files: [] # WMV .txt files with the blind boxes made from the manual logs
+  model_detections: [] # original model's detections on the same deployments
+  output_folder: 'F:/Model_3/review' # <deployment>_review.txt and <deployment>_review_windows.csv are saved here
+
+#configuration for merge_new_examples (adds new examples to the existing train / validation / test sets)
+merge_new_examples:
+  new_examples: [] # new example .txt file(s) made with annotated_only: True
+  original_train: 'train_filtered.txt' # existing sets; file names are looked for in train: labeled_data_folder
+  original_val: 'validation_filtered.txt'
+  original_test: '' # existing test set, or '' if there is none
+  output_train: 'train_merged.txt' # set train: train_set_file / val_set_file and test: test_set_file to these
+  output_val: 'validation_merged.txt'
+  output_test: 'test_merged.txt' # used when original_test is set or test_fraction > 0
+  reviewed_deployments: [] # deployments where the new call type was annotated throughout (or does not occur)
+  unreviewed_hardnegs: 'drop' # hard negatives from other deployments may hide new calls: 'drop' or 'keep'
+  unreviewed_labeled: 'keep' # labeled spectrograms from other deployments: 'keep' or 'drop'
+  val_fraction: 0.2 # share of new-only spectrograms that go to validation
+  test_fraction: 0.1 # share of new-only spectrograms that go to test (0 = none)
+  blank_ratio: 1.25 # blanks per set capped at this x the box count of the most common call; null = no cap
+  seed: 0
 
 #configuration for training (makes folders for you)
 train: 
@@ -31,6 +69,9 @@ train:
   model_name: 'Atlantic_model3_MN_CW'      # Generic model name
   train_set_file: 'train_filtered.txt'
   val_set_file: 'validation_filtered.txt'
+  init_model: '' # optional .pth to start from (e.g. the established model when adding a call type); '' = train from scratch
+  learning_rate: 0.001
+  class_weights: {'Bm_A_North_Atlantic': 0.6371, 'Ba_pulse-call': 0.7439, 'Bp_20Hz': 0.6407, 'Bp_40Hz': 2.1823, 'Bb_down-sweep': 0.7961} # from effectiveClassWeights.py; missing labels = 1.0
 
 #configuration for inference
 inference:

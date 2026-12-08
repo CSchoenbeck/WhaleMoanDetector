@@ -80,3 +80,64 @@ def RCNN_MobileNet_v3(num_classes):
     model = torchvision.models.detection.fasterrcnn_mobilenet_v3_large_fpn(num_classes=num_classes)
     return model
 
+
+
+def load_initial_weights(model, checkpoint_path):
+    '''
+    Start training from an existing model's weights (e.g. to add a new call type to an established model).
+
+    - Works with both checkpoint formats in this repo: a bare state dict (original WMD_BEST) or the
+      {'model_state_dict': ...} checkpoints saved by train.py.
+    - Layers with matching shapes are copied as-is.
+    - The final classification/box layers (roi_heads.box_predictor) are expanded when the new model has
+      more classes: the old classes keep their learned weights, the new classes start from fresh weights.
+      This only works if the original categories keep their ids and new ones are added at the END of
+      categories in config.yaml.
+    - The checkpoint must come from the same architecture (Faster R-CNN ResNet-50 FPN for RCNN_ResNet_50,
+      RCNN_WMD_BEST and RCNN_COCO).
+    '''
+    ckpt = torch.load(checkpoint_path, map_location='cpu')
+    if isinstance(ckpt, dict) and 'model_state_dict' in ckpt:
+        state = ckpt['model_state_dict']
+    else:
+        state = ckpt
+
+    own = model.state_dict()
+    to_load, expanded, skipped = {}, [], []
+    for key, value in state.items():
+        if key not in own:
+            skipped.append(f"{key} (not in this model)")
+            continue
+        target = own[key]
+        if value.shape == target.shape:
+            to_load[key] = value
+        elif ('box_predictor' in key and value.dim() == target.dim()
+              and value.shape[1:] == target.shape[1:] and value.shape[0] < target.shape[0]):
+            # rows are ordered by class (cls_score: 1 row per class, bbox_pred: 4 rows per class),
+            # so the old classes fill the first rows and the new classes keep their fresh init
+            new_value = target.clone()
+            new_value[:value.shape[0]] = value
+            to_load[key] = new_value
+            expanded.append(f"{key}: {tuple(value.shape)} -> {tuple(target.shape)}")
+        else:
+            skipped.append(f"{key}: checkpoint {tuple(value.shape)} vs model {tuple(target.shape)}")
+
+    not_loaded = [k for k in own if k not in to_load]
+    if len(not_loaded) > 0.5 * len(own):
+        raise ValueError(f"Only {len(to_load)} of {len(own)} layers matched {checkpoint_path}. "
+                         "Is the checkpoint from the same model architecture as train: model_constructor?")
+
+    model.load_state_dict(to_load, strict=False)
+
+    print(f"Loaded initial weights from {checkpoint_path}: {len(to_load)}/{len(own)} layers")
+    for e in expanded:
+        print(f"  expanded for new classes: {e}")
+    if skipped:
+        print(f"  skipped {len(skipped)} checkpoint entries:")
+        for s in skipped:
+            print(f"    {s}")
+    if not_loaded:
+        print(f"  {len(not_loaded)} layers kept their fresh initialization:")
+        for k in not_loaded:
+            print(f"    {k}")
+    return model
